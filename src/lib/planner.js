@@ -13,6 +13,7 @@ export const PROTEIN_LABELS = {
     herring: 'Herring',
     turkey: 'Turkey',
     halloumi: 'Halloumi',
+    pork: 'Pork',
     'pork sausages': 'Sausage',
     mixed: 'Mixed',
     vegetarian: 'Veg',
