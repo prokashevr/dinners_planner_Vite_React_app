@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { proteinLabel } from '../lib/planner.js';
 import RecipeForm from './RecipeForm.jsx';
 
@@ -7,6 +7,17 @@ export default function RecipeList({ recipes, loading, error, addRecipe, updateR
     const [editing, setEditing] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+    const [query, setQuery] = useState('');
+
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return recipes;
+        return recipes.filter((r) => {
+            if (r.name && r.name.toLowerCase().includes(q)) return true;
+            if (r.ingredients && r.ingredients.toLowerCase().includes(q)) return true;
+            return (r.proteins || []).some((p) => proteinLabel(p).toLowerCase().includes(q) || p.toLowerCase().includes(q));
+        });
+    }, [recipes, query]);
 
     const startAdd = () => {
         setEditing(null);
@@ -90,7 +101,11 @@ export default function RecipeList({ recipes, loading, error, addRecipe, updateR
         <section className="view">
             <header className="hero">
                 <h1>Recipes</h1>
-                <p className="hero-sub">{recipes.length} recipe{recipes.length === 1 ? '' : 's'} in your library.</p>
+                <p className="hero-sub">
+                    {query.trim()
+                        ? `${filtered.length} of ${recipes.length} recipe${recipes.length === 1 ? '' : 's'}`
+                        : `${recipes.length} recipe${recipes.length === 1 ? '' : 's'} in your library.`}
+                </p>
             </header>
 
             {error && <div className="error-banner">{error}</div>}
@@ -101,10 +116,27 @@ export default function RecipeList({ recipes, loading, error, addRecipe, updateR
                 </button>
             </div>
 
+            {recipes.length > 0 && (
+                <div className="field">
+                    <input
+                        type="search"
+                        className="text-input"
+                        placeholder="Search by name, ingredient, or protein…"
+                        aria-label="Search recipes"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                    />
+                </div>
+            )}
+
             {loading && <p className="field-hint">Loading…</p>}
 
+            {!loading && query.trim() && filtered.length === 0 && (
+                <p className="field-hint">No recipes match “{query.trim()}”.</p>
+            )}
+
             <ul className="day-list">
-                {recipes.map((r) => (
+                {filtered.map((r) => (
                     <li key={r.id} className="day-card">
                         <div className="day-card-head">
                             <span className="day-label">{r.author || '—'}</span>
